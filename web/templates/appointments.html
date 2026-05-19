@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Записи на прием</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { color: white; text-align: center; margin-bottom: 30px; font-size: 2.5em; }
+        .card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; text-align: left; }
+        td { padding: 12px 15px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f8f9fa; }
+        .btn-delete { background: #dc3545; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; transition: background 0.3s; }
+        .btn-delete:hover { background: #c82333; }
+        .empty { text-align: center; color: #666; padding: 40px; font-size: 1.2em; }
+        .nav-links { text-align: center; margin-top: 20px; }
+        .nav-links a { color: white; text-decoration: none; font-size: 1.1em; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 20px; transition: background 0.3s; }
+        .nav-links a:hover { background: rgba(255,255,255,0.3); }
+        .badge { background: #667eea; color: white; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Список записей на прием</h1>
+        
+        <div class="card">
+            <table id="appointments-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Пациент</th>
+                        <th>Телефон</th>
+                        <th>Врач</th>
+                        <th>Дата</th>
+                        <th>Время</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div class="empty" id="empty-msg">Записей пока нет</div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="/">🏠 На главную</a>
+        </div>
+    </div>
+
+    <script>
+        function loadAppointments() {
+            fetch('/api/appointments')
+                .then(r => r.json())
+                .then(data => {
+                    const tbody = document.querySelector('tbody');
+                    const emptyMsg = document.getElementById('empty-msg');
+                    
+                    if (data.length === 0) {
+                        tbody.innerHTML = '';
+                        emptyMsg.style.display = 'block';
+                        return;
+                    }
+                    
+                    emptyMsg.style.display = 'none';
+                    tbody.innerHTML = data.map(a => `
+                        <tr>
+                            <td><span class="badge">#${a.id}</span></td>
+                            <td>${a.patient_name}</td>
+                            <td>${a.phone}</td>
+                            <td>${a.doctor_name}</td>
+                            <td>${a.date}</td>
+                            <td>${a.time}</td>
+                            <td><button class="btn-delete" onclick="deleteAppointment(${a.id})">Удалить</button></td>
+                        </tr>
+                    `).join('');
+                });
+        }
+
+        function deleteAppointment(id) {
+            if (!confirm('Удалить запись?')) return;
+            
+            const formData = new FormData();
+            formData.append('id', id);
+            
+            fetch('/api/appointments/delete', {
+                method: 'POST',
+                body: formData
+            }).then(() => loadAppointments());
+        }
+
+        loadAppointments();
+    </script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запись к врачу</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: white; text-align: center; margin-bottom: 30px; font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .card h2 { color: #667eea; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .doctor-item { background: #f8f9fa; border-radius: 10px; padding: 15px; margin-bottom: 10px; cursor: pointer; transition: all 0.3s; border-left: 4px solid transparent; }
+        .doctor-item:hover { transform: translateX(5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .doctor-item.selected { border-left-color: #667eea; background: #eef2ff; }
+        .doctor-name { font-weight: bold; color: #333; font-size: 1.1em; }
+        .doctor-spec { color: #666; font-size: 0.9em; margin-top: 5px; }
+        .doctor-schedule { color: #888; font-size: 0.85em; margin-top: 3px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1em; transition: border-color 0.3s; }
+        input:focus, select:focus { outline: none; border-color: #667eea; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 1.1em; cursor: pointer; width: 100%; transition: transform 0.2s, box-shadow 0.2s; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+        .success-msg { display: none; background: #d4edda; color: #155724; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: center; }
+        .nav-links { text-align: center; margin-top: 20px; }
+        .nav-links a { color: white; text-decoration: none; font-size: 1.1em; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 20px; transition: background 0.3s; }
+        .nav-links a:hover { background: rgba(255,255,255,0.3); }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Система записи к врачу</h1>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>👨‍⚕️ Выберите врача</h2>
+                <div id="doctors-list"></div>
+            </div>
+            
+            <div class="card">
+                <h2>📝 Запись на прием</h2>
+                <form id="appointment-form">
+                    <input type="hidden" id="doctor_id" name="doctor_id">
+                    
+                    <div class="form-group">
+                        <label>Выбранный врач</label>
+                        <input type="text" id="selected_doctor" readonly placeholder="Выберите врача из списка">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Ваше ФИО</label>
+                        <input type="text" name="patient_name" required placeholder="Иванов Иван Иванович">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="tel" name="phone" required placeholder="+7 (999) 123-45-67">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Дата приема</label>
+                        <input type="date" name="date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Время</label>
+                        <input type="time" name="time" required min="09:00" max="18:00">
+                    </div>
+                    
+                    <button type="submit">Записаться на прием</button>
+                </form>
+                <div class="success-msg" id="success-msg">✅ Запись успешно создана!</div>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="/appointments">📋 Просмотреть все записи</a>
+        </div>
+    </div>
+
+    <script>
+        let selectedDoctorId = null;
+
+        fetch('/doctors')
+            .then(r => r.json())
+            .then(doctors => {
+                const list = document.getElementById('doctors-list');
+                doctors.forEach(d => {
+                    const div = document.createElement('div');
+                    div.className = 'doctor-item';
+                    div.innerHTML = `
+                        <div class="doctor-name">${d.name}</div>
+                        <div class="doctor-spec">🏥 ${d.specialty}</div>
+                        <div class="doctor-schedule">🕐 ${d.schedule}</div>
+                    `;
+                    div.onclick = () => selectDoctor(d.id, d.name, div);
+                    list.appendChild(div);
+                });
+            });
+
+        function selectDoctor(id, name, element) {
+            selectedDoctorId = id;
+            document.getElementById('doctor_id').value = id;
+            document.getElementById('selected_doctor').value = name;
+            
+            document.querySelectorAll('.doctor-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        document.getElementById('appointment-form').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!selectedDoctorId) {
+                alert('Пожалуйста, выберите врача!');
+                return;
+            }
+            
+            const formData = new FormData(e.target);
+            const response = await fetch('/api/appointments/create', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (response.ok) {
+                document.getElementById('success-msg').style.display = 'block';
+                e.target.reset();
+                document.getElementById('selected_doctor').value = '';
+                selectedDoctorId = null;
+                document.querySelectorAll('.doctor-item').forEach(el => el.classList.remove('selected'));
+                setTimeout(() => {
+                    document.getElementById('success-msg').style.display = 'none';
+                }, 3000);
+            }
+        };
+    </script>
+</body>
+</html>
